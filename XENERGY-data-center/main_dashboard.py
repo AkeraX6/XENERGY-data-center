@@ -60,10 +60,10 @@ else:
 def dashboard_page():
     st.subheader("🧭 Select Processing Module")
 
-    mine = st.selectbox("Select Mine", ["Select...", "Chinalco", "DGM", "Escondida", "Manto Verde", "Mantos Blancos"])
+    mine = st.selectbox("Select Mine", ["Select...", "Chinalco", "DGM", "Escondida", "Essakane", "Manto Verde", "Mantos Blancos"])
     file_type = st.selectbox(
         "Select File Type",
-        ["Select...", "Drilling", "QAQC", "Fragmentation", "Excavation", "Shovel Position", "Block Models", "Drone Fragmentation", "Drill Profile", "Densities", "Ahorros"]
+        ["Select...", "Drilling", "QAQC", "Fragmentation", "Excavation", "Shovel Position", "Block Models", "Drone Fragmentation", "Drill Profile", "Densities", "Ahorros", "Blast"]
     )
 
     proceed_button = st.button("🚀 Proceed", use_container_width=True)
@@ -72,7 +72,7 @@ def dashboard_page():
         if mine == "Select..." or file_type == "Select...":
             st.warning("⚠️ Please select both Mine and File Type before proceeding.")
         else:
-            mine_codes = {"Chinalco": "CHI", "DGM": "DGM", "Escondida": "ES", "Manto Verde": "MV", "Mantos Blancos": "MB"}
+            mine_codes = {"Chinalco": "CHI", "DGM": "DGM", "Escondida": "ES", "Essakane": "ESK", "Manto Verde": "MV", "Mantos Blancos": "MB"}
             file_codes = {
                 "Drilling": "AUTO",
                 "QAQC": "QAQC",
@@ -84,6 +84,7 @@ def dashboard_page():
                 "Drill Profile": "PROF",
                 "Densities": "Densities",
                 "Ahorros": "AHORROS",
+                "Blast": "BLAST",
             }
 
             mine_code = mine_codes[mine]
