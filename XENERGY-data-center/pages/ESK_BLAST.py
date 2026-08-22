@@ -235,7 +235,8 @@ if txt_files and xlsx_file:
             txt_lines.append("\t".join(parts))
         txt_output = "\n".join(txt_lines) + "\n"
 
-        # 6) Build Excel output (with headers, numeric values)
+        # 6) Build Excel output (with headers). Values written as text with
+        #    comma decimal separator so the cells display "1,23" instead of "1.23".
         excel_out_df = merged.rename(columns={
             "HoleID": "Hole ID",
             "X": "X",
@@ -244,7 +245,11 @@ if txt_files and xlsx_file:
             "HoleLength": "Hole Length",
             "Colar": "Colar",
             "Diameter": "Diameter (m)",
-        })[["Hole ID", "X", "Y", "Z", "Hole Length", "Colar", "Diameter (m)"]]
+        })[["Hole ID", "X", "Y", "Z", "Hole Length", "Colar", "Diameter (m)"]].copy()
+
+        numeric_cols = ["X", "Y", "Z", "Hole Length", "Colar", "Diameter (m)"]
+        for col in numeric_cols:
+            excel_out_df[col] = excel_out_df[col].map(format_number)
 
         excel_buffer = io.BytesIO()
         with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
