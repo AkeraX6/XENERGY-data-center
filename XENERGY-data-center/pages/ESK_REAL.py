@@ -213,11 +213,17 @@ if xlsx_file and (qaqc_file or bc_file):
 
             base = xlsx_file.name.rsplit(".", 1)[0]
             ext = "xlsm" if keep_vba else "xlsx"
+            mime = (
+                "application/vnd.ms-excel.sheet.macroEnabled.12"
+                if keep_vba
+                else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            )
             ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-            st.download_           label="⬇️ Download updated Liste de Chargement",
+            st.download_button(
+                label="⬇️ Download updated Liste de Chargement",
                 data=buffer.getvalue(),
                 file_name=f"{base}_UPDATED_{ts}.{ext}",
-                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                mime=mime,
                 use_container_width=True,
             )
         except Exception as e:
