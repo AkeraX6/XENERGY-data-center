@@ -42,15 +42,14 @@ image_path = next(
      if (Path(__file__).parent / name).exists()),
     None,
 )
-
 if image_path is not None:
     try:
-        st.image(str(image_path), width="stretch")          # Streamlit >= 1.49
+        st.image(str(image_path), width="stretch")  # Streamlit >= 1.49
     except TypeError:
         try:
             st.image(str(image_path), use_container_width=True)  # 1.29 – 1.48
         except TypeError:
-            st.image(str(image_path))                        # Any version
+            st.image(str(image_path))  # Any version
 else:
     st.warning("⚠️ Cover image not found (looked for Cover.png / Cover.jpg).")
 
@@ -63,7 +62,7 @@ def dashboard_page():
     mine = st.selectbox("Select Mine", ["Select...", "Chinalco", "DGM", "Escondida", "Essakane", "Manto Verde", "Mantos Blancos"])
     file_type = st.selectbox(
         "Select File Type",
-        ["Select...", "Drilling", "QAQC", "Fragmentation", "Excavation", "Shovel Position", "Block Models", "Drone Fragmentation", "Drill Profile", "Densities", "Ahorros", "Blast", "Comparaison"]
+        ["Select...", "Drilling", "QAQC", "Fragmentation", "Excavation", "Shovel Position", "Block Models", "Drone Fragmentation", "Drill Profile", "Densities", "Ahorros", "Blast", "Comparaison", "Real"]
     )
 
     proceed_button = st.button("🚀 Proceed", use_container_width=True)
@@ -86,6 +85,7 @@ def dashboard_page():
                 "Ahorros": "AHORROS",
                 "Blast": "BLAST",
                 "Comparaison": "COMP",
+                "Real": "REAL",
             }
 
             mine_code = mine_codes[mine]
