@@ -151,8 +151,11 @@ st.markdown("---")
 # ==========================================================
 # PROCESSING
 # ==========================================================
+RESULT_KEY = "esk_real_result"
+
 if xlsx_file and (qaqc_file or bc_file):
     if st.button("▶️ Launch", type="primary", use_container_width=True):
+        st.session_state.pop(RESULT_KEY, None)
         try:
             qaqc = load_qaqc(qaqc_file) if qaqc_file else {}
             bc = load_bc(bc_file) if bc_file else {}
@@ -192,40 +195,26 @@ if xlsx_file and (qaqc_file or bc_file):
 
             buffer = io.BytesIO()
             wb.save(buffer)
-            buffer.seek(0)
-
-            # ---- Summary ----
-            st.success(f"✅ {len(preview)} holes processed.")
-            if qaqc:
-                st.write(f"QAQC Real: {len(preview) - len(not_in_qaqc)} holes filled (C, F, I).")
-                if not_in_qaqc:
-                    with st.expander(f"⚠️ {len(not_in_qaqc)} hole(s) not found in QAQC Real"):
-                        st.write(not_in_qaqc)
-                extra = sorted(set(qaqc) - seen)
-                if extra:
-                    with st.expander(f"ℹ️ {len(extra)} QAQC hole(s) not in Liste de Chargement"):
-                        st.write(extra)
-            if bc:
-                st.write(f"BC Commentaire: {sum(1 for k in bc if k in seen)} comment(s) written (J).")
-
-            st.subheader("Preview")
-            st.dataframe(pd.DataFrame(preview), use_container_width=True)
 
             base = xlsx_file.name.rsplit(".", 1)[0]
             ext = "xlsm" if keep_vba else "xlsx"
-            mime = (
-                "application/vnd.ms-excel.sheet.macroEnabled.12"
-                if keep_vba
-                else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            )
             ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-            st.download_button(
-                label="⬇️ Download updated Liste de Chargement",
-                data=buffer.getvalue(),
-                file_name=f"{base}_UPDATED_{ts}.{ext}",
-                mime=mime,
-                use_container_width=True,
-            )
+            st.session_state[RESULT_KEY] = {
+                "data": buffer.getvalue(),
+                "file_name": f"{base}_UPDATED_{ts}.{ext}",
+                "mime": (
+                    "application/vnd.ms-excel.sheet.macroEnabled.12"
+                    if keep_vba
+                    else "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                ),
+                "preview": preview,
+                "n_holes": len(preview),
+                "has_qaqc": bool(qaqc),
+                "not_in_qaqc": not_in_qaqc,
+                "extra": sorted(set(qaqc) - seen),
+                "has_bc": bool(bc),
+                "n_comments": sum(1 for k in bc if k in seen),
+            }
         except Exception as e:
             st.error(f"❌ Error while processing files: {e}")
             st.exception(e)
@@ -233,3 +222,30 @@ elif xlsx_file:
     st.info("👆 Upload at least QAQC Real or BC Commentaire to launch.")
 else:
     st.info("👆 Upload the Liste de Chargement to start.")
+
+# Rendered from session_state so results survive reruns (e.g. clicking Download).
+res = st.session_state.get(RESULT_KEY)
+if res and xlsx_file:
+    st.success(f"✅ {res['n_holes']} holes processed.")
+    if res["has_qaqc"]:
+        st.write(f"QAQC Real: {res['n_holes'] - len(res['not_in_qaqc'])} holes filled (C, F, I).")
+        if res["not_in_qaqc"]:
+            with st.expander(f"⚠️ {len(res['not_in_qaqc'])} hole(s) not found in QAQC Real"):
+                st.write(res["not_in_qaqc"])
+        if res["extra"]:
+            with st.expander(f"ℹ️ {len(res['extra'])} QAQC hole(s) not in Liste de Chargement"):
+                st.write(res["extra"])
+    if res["has_bc"]:
+        st.write(f"BC Commentaire: {res['n_comments']} comment(s) written (J).")
+
+    st.subheader("Preview")
+    st.dataframe(pd.DataFrame(res["preview"]), use_container_width=True)
+
+    st.download_button(
+        label="⬇️ Download updated Liste de Chargement",
+        data=res["data"],
+        file_name=res["file_name"],
+        mime=res["mime"],
+        use_container_width=True,
+    )
+
