@@ -42,14 +42,15 @@ image_path = next(
      if (Path(__file__).parent / name).exists()),
     None,
 )
+
 if image_path is not None:
     try:
-        st.image(str(image_path), width="stretch")  # Streamlit >= 1.49
+        st.image(str(image_path), width="stretch")          # Streamlit >= 1.49
     except TypeError:
         try:
             st.image(str(image_path), use_container_width=True)  # 1.29 – 1.48
         except TypeError:
-            st.image(str(image_path))  # Any version
+            st.image(str(image_path))                        # Any version
 else:
     st.warning("⚠️ Cover image not found (looked for Cover.png / Cover.jpg).")
 
