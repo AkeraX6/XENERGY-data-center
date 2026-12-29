@@ -224,8 +224,8 @@ if uploaded_file is not None and _operator_names:
 
         # ---------- Perforadora ----------
         def clean_perforadora(value):
-            if pd.isna(value):
-                return value
+            if pd.isna(value) or str(value).strip() == "":
+                return 0
             val = normalize_text(value)
             if val.isdigit():
                 num = int(val)
@@ -242,6 +242,8 @@ if uploaded_file is not None and _operator_names:
                 return 3
             if "trepsa" in val:
                 return 4
+            if "lp256" in val or "lp_256" in val:
+                return 256
             return value
 
         # ---------- Cross-fill Plan/Real columns ----------
@@ -339,10 +341,22 @@ if uploaded_file is not None and _operator_names:
             df.insert(insert_idx, "Expansion", expansions)
             df.insert(insert_idx + 1, "Nivel", nivels)
             steps_done.append("✅ Extracted Expansion and Nivel columns from Banco.")
+            exp_missing = df["Expansion"].isna()
+            if exp_missing.any():
+                df = df[~exp_missing].reset_index(drop=True)
+                steps_done.append(f"✅ Deleted {int(exp_missing.sum())} rows with empty Expansion.")
 
         if "Perforadora" in df.columns:
             df["Perforadora"] = df["Perforadora"].apply(clean_perforadora)
-            steps_done.append("✅ Standardized Perforadora names and numeric codes.")
+            steps_done.append("✅ Standardized Perforadora names and numeric codes (empty → 0, LP256 → 256).")
+
+        tiempo_col = "Tiempo Perforación [hrs]"
+        if tiempo_col in df.columns:
+            tiempo_num = pd.to_numeric(df[tiempo_col], errors="coerce")
+            tiempo_empty = int(tiempo_num.isna().sum())
+            df[tiempo_col] = tiempo_num.fillna(0)
+            if tiempo_empty > 0:
+                steps_done.append(f"✅ Filled {tiempo_empty} empty '{tiempo_col}' values with 0.")
 
         # ---------- Cross-fill Este, Norte, Elev columns ----------
         rows_before = len(df)
@@ -439,7 +453,7 @@ if uploaded_file is not None and _operator_names:
     excel_buffer.seek(0)
 
     # TXT export with specific columns in order
-    txt_columns = ["Operador", "Expansion", "Perforadora", "Este Plan", "Norte Plan", "Elev Plan", "Tiempo Perforación [hrs]", "Day", "Month", "Year"]
+    txt_columns = ["Operador", "Turno", "Expansion", "Perforadora", "Este Plan", "Norte Plan", "Elev Plan", "Tiempo Perforación [hrs]", "Day", "Month", "Year"]
     txt_available_cols = [col for col in txt_columns if col in df.columns]
     txt_df = df[txt_available_cols].copy() if txt_available_cols else df.copy()
     
@@ -481,7 +495,7 @@ if uploaded_file is not None and _operator_names:
     st.subheader("🔍 Data Quality Check")
 
     # Build the TXT dataframe for quality checking (same columns as TXT export)
-    qc_txt_columns = ["Operador", "Expansion", "Perforadora", "Este Plan", "Norte Plan", "Elev Plan", "Tiempo Perforación [hrs]", "Day", "Month", "Year"]
+    qc_txt_columns = ["Operador", "Turno", "Expansion", "Perforadora", "Este Plan", "Norte Plan", "Elev Plan", "Tiempo Perforación [hrs]", "Day", "Month", "Year"]
     qc_available_cols = [col for col in qc_txt_columns if col in df.columns]
     qc_df = df[qc_available_cols].copy() if qc_available_cols else df.copy()
 
@@ -570,8 +584,5 @@ if uploaded_file is not None and _operator_names:
 
 else:
     st.info("📂 Please upload a file to begin.")
-
-
-
 
 
