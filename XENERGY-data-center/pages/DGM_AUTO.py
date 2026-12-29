@@ -194,14 +194,18 @@ if uploaded_file is not None and _operator_names:
 
         # ---------- Turno ----------
         def convert_turno(value):
-            if pd.isna(value):
-                return value
-            val = str(value).strip().lower()
-            if "dia" in val or "día" in val:
+            val = normalize_text(value)
+            if val == "":
                 return 1
-            elif "noche" in val:
+            if val.replace(".0", "").isdigit():
+                return int(float(val))
+            # Starting letter also catches typos like "Nohce" / "Dai"
+            if "dia" in val or val.startswith("d"):
+                return 1
+            if "noche" in val or val.startswith("n"):
                 return 2
-            return value
+            # Unrecognized text (e.g. "faltaban") defaults to Día
+            return 1
 
         # ---------- Expansion & Nivel ----------
         def extract_expansion_nivel(text):
@@ -242,8 +246,13 @@ if uploaded_file is not None and _operator_names:
                 return 3
             if "trepsa" in val:
                 return 4
-            if "lp256" in val or "lp_256" in val:
-                return 256
+            # Any other code with letters + number (LP257, DXK260, ...) → keep only the number
+            num_match = re.search(r"\d+", val)
+            if num_match:
+                num = int(num_match.group(0))
+                if 9000 <= num <= 9300:
+                    return 9273
+                return num
             return value
 
         # ---------- Cross-fill Plan/Real columns ----------
@@ -321,7 +330,7 @@ if uploaded_file is not None and _operator_names:
 
         if "Turno" in df.columns:
             df["Turno"] = df["Turno"].apply(convert_turno)
-            steps_done.append("✅ Turno values converted (Día→1, Noche→2).")
+            steps_done.append("✅ Turno values converted (Día→1, Noche→2, empty/unknown→1).")
 
         if "Operador" in df.columns:
             df["Operador"] = df["Operador"].apply(convert_operador)
@@ -584,5 +593,6 @@ if uploaded_file is not None and _operator_names:
 
 else:
     st.info("📂 Please upload a file to begin.")
+
 
 
